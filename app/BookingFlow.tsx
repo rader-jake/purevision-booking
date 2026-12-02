@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import WorkCarousel from './WorkCarousel'
+import { WORK_PHOTOS } from './workPhotos'
+import { HOCKLEY, HOUSTON, centralToday, locationForDate, slotToHHMM } from './locations'
 
 const API = 'https://purevision-backend-production.up.railway.app'
 const PHONE_DISPLAY = '(832) 512-3301'
@@ -13,19 +15,6 @@ const TEXT_DISPLAY = '(346) 597-9950'
 const TEXT_TEL = '+13465979950'
 const GOOGLE_REVIEWS_URL = 'https://www.google.com/maps/place/PureVision+Tint/@30.0112867,-95.8206073,17z/data=!3m1!4b1!4m6!3m5!1s0x8640bf5c19b5ade3:0xe489391c99bff018!8m2!3d30.0112867!4d-95.8206073!16s%2Fg%2F11x2x2lqzf'
 const GOOGLE_REVIEW_COUNT = 125
-
-const WORK_PHOTOS = [
-  { src: '/work/cybertruck.jpg', caption: 'Tesla Cybertruck' },
-  { src: '/work/civic.jpg', caption: 'Honda Civic' },
-  { src: '/work/f150-raptor.jpg', caption: 'Ford F-150 Raptor' },
-  { src: '/work/model3.jpg', caption: 'Tesla Model 3' },
-  { src: '/work/bronco.jpg', caption: 'Ford Bronco' },
-  { src: '/work/range-rover-sport.jpg', caption: 'Range Rover Sport' },
-  { src: '/work/camaro.jpg', caption: 'Chevy Camaro' },
-  { src: '/work/tacoma.jpg', caption: 'Toyota Tacoma' },
-  { src: '/work/sierra-hd.jpg', caption: 'GMC Sierra HD' },
-  { src: '/work/model-y.jpg', caption: 'Tesla Model Y' },
-]
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 type Step = 'vehicle' | 'info' | 'service' | 'date' | 'confirm' | 'done'
@@ -78,9 +67,12 @@ interface Addon {
   desc: string
   duration?: string
   popular?: boolean
+  amountByService?: Record<string, number>   // e.g. a cheaper windshield during the grand opening
   // Only offered for certain vehicles (and not when the chosen special already includes it)
   when?: (ctx: { vehicle: string; serviceId: string }) => boolean
 }
+
+type PricedAddon = Addon & { price: number }
 
 const isTesla = (v: string, model: RegExp) => /tesla/i.test(v) && model.test(v)
 
@@ -98,12 +90,15 @@ interface Special {
   tag?: string
   daysAvailable?: number[]   // 0=Sun..6=Sat; omitted = every day
   availabilityNote?: string  // date-step subtitle override
+  dateFrom?: string          // earliest appointment date (YYYY-MM-DD)
+  dateUntil?: string         // latest appointment date; the special also stops being offered after this day
+  promoteAfter?: string      // a hidden special becomes a normal card after this date
   hidden?: boolean           // not shown as a card; still bookable via a link (e.g. while a single-offer ad runs)
 }
 
 // Optional extras on top of any special. They don't change the 2-hour appointment slot.
 const ADDONS: Addon[] = [
-  { id: 'windshield', name: 'Full front windshield', amount: 185, duration: '45 min', desc: 'Ceramic film across the entire front windshield' },
+  { id: 'windshield', name: 'Full front windshield', amount: 185, amountByService: { 'grand-opening': 150 }, duration: '45 min', desc: 'Ceramic film across the entire front windshield' },
   { id: 'visor', name: 'Visor Strip', amount: 40, desc: 'Sun strip across the top of the windshield' },
   {
     id: 'model-y-sunroof', name: 'Full Tesla Model Y sunroof', amount: 300, popular: true,
@@ -131,21 +126,24 @@ function getFbc(): string | undefined {
   return fbclid ? `fb.1.${Date.now()}.${fbclid}` : undefined
 }
 
-function getNext14Days(): DateOption[] {
+// `count` consecutive days starting at `startFrom` (or today, whichever is later), skipping closed
+// days (Jan 1–3 while we move). Uses UTC noon so daylight-saving changes can't shift a date.
+function getBookableDays(startFrom: string | undefined, count: number): DateOption[] {
+  const today = centralToday()
+  const start = startFrom && startFrom > today ? startFrom : today
+  const [y, m, d0] = start.split('-').map(Number)
   const days: DateOption[] = []
-  const now = new Date()
-  const todayStr = now.toLocaleDateString('en-CA')
-
-  for (let i = 0; i < 14; i++) {
-    const d = new Date(now.getTime() + i * 86400000)
-
+  for (let i = 0; i < count; i++) {
+    const d = new Date(Date.UTC(y, m - 1, d0 + i, 12))
+    const date = d.toISOString().slice(0, 10)
+    if (!locationForDate(date)) continue
     days.push({
-      date: d.toLocaleDateString('en-CA'),
-      dayName: d.toLocaleDateString('en-US', { weekday: 'short' }),
-      dayNum: d.toLocaleDateString('en-US', { day: 'numeric' }),
-      month: d.toLocaleDateString('en-US', { month: 'short' }),
-      dow: d.getDay(),
-      isToday: d.toLocaleDateString('en-CA') === todayStr,
+      date,
+      dayName: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+      dayNum: d.toLocaleDateString('en-US', { day: 'numeric', timeZone: 'UTC' }),
+      month: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+      dow: d.getUTCDay(),
+      isToday: date === today,
     })
   }
   return days
@@ -256,6 +254,13 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
   const progressRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
   const leadTracked = useRef(false)
+
+  // Ads can link straight to an offer, e.g. /?offer=grand-opening
+  useEffect(() => {
+    const offer = new URLSearchParams(window.location.search).get('offer')
+    if (offer && services.some(s => s.id === offer)) setService(offer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [slots, setSlots] = useState<string[]>([])
   const [selectedSlot, setSelectedSlot] = useState('')
   const [loadingSlots, setLoadingSlots] = useState(false)
@@ -275,8 +280,6 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [depositUrl, setDepositUrl] = useState('')
-
-  const dates = getNext14Days()
 
   // ── Referral: every code is checked by the backend, never trusted client-side ──
   const refReq = useRef(0)
@@ -342,6 +345,22 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
       desc: 'All side windows + rear',
       details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
       tag: 'Fall Special',
+      dateUntil: '2026-12-31',
+    },
+    {
+      id: 'grand-opening',
+      name: 'Grand Opening Special',
+      price: '$275',
+      amount: 275,
+      original: '$395',
+      duration: '1 hr 30 min',
+      desc: 'All side windows + rear',
+      details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
+      tag: 'Grand Opening · Houston',
+      dateFrom: '2027-01-04',
+      linkText: 'Booking for Jan 4 or later?',
+      hidden: true,
+      promoteAfter: '2026-12-31',
     },
     {
       id: 'front-windows',
@@ -366,7 +385,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
       details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
       tag: 'Tuesdays Only',
       daysAvailable: [2],
-      availabilityNote: 'Tuesdays only · 9AM–5PM',
+      availabilityNote: 'Tuesdays only',
       hidden: true,
     },
   ]
@@ -529,10 +548,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
       // attachments to contacts who haven't replied yet). The link is shown
       // directly on the confirmation screen instead. The appointment slot is
       // held on the lead but only booked on the calendar once payment completes.
-      const slotHourMap: Record<string, string> = {
-        '9AM': '09:00', '11AM': '11:00', '1PM': '13:00', '3PM': '15:00', '5PM': '17:00',
-      }
-      const timeStr = `${selectedDate!.date} ${slotHourMap[selectedSlot] || '09:00'}`
+      const timeStr = `${selectedDate!.date} ${slotToHHMM(selectedSlot)}`
 
       const depositResp = await fetch(`${API}/tools/create-deposit-link`, {
         method: 'POST',
@@ -570,21 +586,32 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
     }
   }
 
+  const todayStr = centralToday()
   const selectedService = services.find(s => s.id === service)
-  const visibleServices = services.filter(s => !s.hidden)
-  const hiddenServices = services.filter(s => s.hidden)
-  const availableDates = selectedService?.daysAvailable
-    ? dates.filter(d => selectedService.daysAvailable!.includes(d.dow))
-    : dates
+  // A special stops being offered the day after its last appointment date; a hidden one can be promoted to a card
+  const liveServices = services.filter(s => !s.dateUntil || todayStr <= s.dateUntil)
+  const isPromoted = (s: Special) => !!s.promoteAfter && todayStr > s.promoteAfter
+  const visibleServices = liveServices.filter(s => !s.hidden || isPromoted(s))
+  const hiddenServices = liveServices.filter(s => s.hidden && !isPromoted(s))
+  const availableDates = getBookableDays(selectedService?.dateFrom, 14).filter(d =>
+    (!selectedService?.dateFrom || d.date >= selectedService.dateFrom) &&
+    (!selectedService?.dateUntil || d.date <= selectedService.dateUntil) &&
+    (!selectedService?.daysAvailable || selectedService.daysAvailable.includes(d.dow)))
+  // Which location the customer is looking at: the one for their chosen date, else for the offer's start date, else today's
+  const loc = (selectedDate && locationForDate(selectedDate.date))
+    || (selectedService?.dateFrom && locationForDate(selectedService.dateFrom))
+    || locationForDate(todayStr)
+    || HOUSTON
 
   const activeOffer = selectedService ?? visibleServices[0]
   // Add-ons offered for this vehicle/special (popular ones first)
-  const availableAddons = ADDONS
+  const availableAddons: PricedAddon[] = ADDONS
     .filter(a => !a.when || a.when({ vehicle, serviceId: service }))
+    .map(a => ({ ...a, price: a.amountByService?.[service] ?? a.amount }))
     .sort((a, b) => Number(!!b.popular) - Number(!!a.popular))
   const vehicleAddons = availableAddons.filter(a => a.when)
   const chosenAddons = availableAddons.filter(a => addonIds.includes(a.id))
-  const totalAmount = (selectedService?.amount ?? 0) + chosenAddons.reduce((sum, a) => sum + a.amount, 0)
+  const totalAmount = (selectedService?.amount ?? 0) + chosenAddons.reduce((sum, a) => sum + a.price, 0)
   // One readable string for the lead + calendar event, e.g. "Ceramic Special + Visor strip (total $339)"
   const DEPOSIT = 20
   // Referral discount comes off the balance owed at the shop; the $20 deposit is unchanged.
@@ -594,7 +621,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
   const owedAfter = Math.max(0, totalAmount - discountNow - DEPOSIT)
   const receiptLines = [
     ...(selectedService ? [{ label: selectedService.lineLabel ?? selectedService.name, amount: selectedService.amount }] : []),
-    ...chosenAddons.map(a => ({ label: a.name, amount: a.amount })),
+    ...chosenAddons.map(a => ({ label: a.name, amount: a.price })),
   ]
   const specialLabel = selectedService
     ? [selectedService.name, ...chosenAddons.map(a => a.name)].join(' + ') + (chosenAddons.length ? ` (total $${totalAmount})` : '')
@@ -643,17 +670,30 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
           </a>
           <div className="flex items-center gap-2 text-xs text-white/50 bg-white/[0.04] border border-white/[0.08] rounded-full px-3 py-1.5">
             <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-            Open Daily · 9AM–5PM
+            Open Daily · {loc.hours}
           </div>
         </div>
       </nav>
 
       <div className="max-w-2xl mx-auto px-5 pt-28 pb-20 relative z-10">
 
+        {step !== 'done' && service !== 'grand-opening' && todayStr <= '2027-01-31' && (
+          <Link
+            href="/grand-opening"
+            className="group mb-8 flex items-center justify-between gap-3 rounded-2xl border border-accent/25 bg-accent/[0.06] px-4 py-3 text-left transition-all duration-300 ease-smooth hover:border-accent/50 hover:bg-accent/[0.1] animate-fade-up"
+          >
+            <span className="min-w-0">
+              <span className="block text-[10px] font-semibold tracking-wider uppercase text-accent-light/80">We&apos;re moving from Hockley to Houston</span>
+              <span className="block text-sm text-white/70">Closer to the Inner Loop · Grand Opening Special $275 · appointments start Jan 4</span>
+            </span>
+            <span className="text-accent-light transition-transform duration-300 group-hover:translate-x-1">→</span>
+          </Link>
+        )}
+
         {/* ─── HERO ───────────────────────────────────────────── */}
         <div className="text-center mb-12 animate-fade-up">
           <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-widest uppercase text-accent-light/80 border border-accent/20 bg-accent/[0.06] rounded-full px-4 py-1.5 mb-6">
-            <span>🏁</span> Hockley, TX · Est. 2020
+            <span>🏁</span> {loc.name}, TX · Est. 2020
           </div>
           <h1 className="font-display text-4xl md:text-5xl lg:text-6xl tracking-tight mb-4">
             Book Your<br />
@@ -850,7 +890,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
 
               {/* Wait/drop-off — answered up front so it isn't a reason to hesitate */}
               <div className="mt-3 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] text-sm text-white/30">
-                <span className="text-white/50 font-medium">Wait or drop off:</span> relax in our WiFi waiting room, or drop your car and go — most jobs are done in 1–2 hours.
+                <span className="text-white/50 font-medium">Wait or drop off:</span> {loc.waitNote}
               </div>
 
               {hiddenServices.length > 0 && (
@@ -936,7 +976,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
             </button>
 
             <h2 className="font-display text-2xl mb-2">Pick a Day</h2>
-            <p className="text-white/35 text-sm mb-6">{selectedService?.availabilityNote ?? 'Open daily, 9AM–5PM'} · {selectedService?.name}</p>
+            <p className="text-white/35 text-sm mb-6">{selectedService?.availabilityNote ?? 'Open daily'} · {selectedService?.name}</p>
 
             {/* Date cards */}
             <div className="flex md:grid md:grid-cols-7 gap-2 mb-6 overflow-x-auto md:overflow-visible snap-x scroll-pl-5 -mx-5 px-5 md:mx-0 md:px-0 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -980,6 +1020,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                 <h3 className="text-sm font-medium text-white/50 mb-3">
                   Available times · {selectedDate.dayName} {selectedDate.month} {selectedDate.dayNum}
                 </h3>
+                <p className="text-xs text-white/30 -mt-1 mb-3">{loc.name} location · open {loc.hours} · {loc.address}</p>
 
                 {loadingSlots ? (
                   <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
@@ -1049,7 +1090,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
             {vehicleAddons.length > 0 && (
               <div className="-mt-3 mb-6 px-4 py-3 rounded-xl bg-accent/[0.06] border border-accent/20 text-xs text-white/55 leading-relaxed">
                 {vehicleAddons.map(a => (
-                  <div key={a.id}><span className="text-accent-light">{a.name} (+${a.amount})</span> is available for your vehicle. You can add it when you review your booking.</div>
+                  <div key={a.id}><span className="text-accent-light">{a.name} (+${a.price})</span> is available for your vehicle. You can add it when you review your booking.</div>
                 ))}
               </div>
             )}
@@ -1191,7 +1232,10 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                           </span>
                           <span className="block text-xs text-white/30">{a.desc}{a.duration ? ` · ${a.duration}` : ''}</span>
                         </span>
-                        <span className="text-sm text-white/70 shrink-0">+${a.amount}</span>
+                        <span className="text-sm text-white/70 shrink-0 text-right">
+                          {a.price < a.amount && <span className="block text-[11px] text-white/30 line-through">${a.amount}</span>}
+                          +${a.price}
+                        </span>
                       </button>
                     )
                   })}
@@ -1208,7 +1252,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                   {selectedDate?.dayName}, {selectedDate?.month} {selectedDate?.dayNum} at {selectedSlot}
                 </div>
                 <div className="text-sm text-white/30 mt-1">
-                  33619 Falcon Spring Street, Hockley TX 77447
+                  {loc.address}
                 </div>
               </div>
 
@@ -1303,11 +1347,11 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                 </div>
                 <div className="flex items-start gap-3">
                   <span className="text-white/20 text-xs mt-0.5">02</span>
-                  <span className="text-white/60">Drive to 33619 Falcon Spring Street, Hockley TX 77447</span>
+                  <span className="text-white/60">Drive to {loc.address}</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <span className="text-white/20 text-xs mt-0.5">03</span>
-                  <span className="text-white/60">Drop off or wait — WiFi in the waiting room, done in 1-2 hours</span>
+                  <span className="text-white/60">{loc.dropoffStep}</span>
                 </div>
               </div>
             </div>
@@ -1331,7 +1375,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
               Questions? <a href={`sms:${TEXT_TEL}?&body=${encodeURIComponent('Hi! I have a question about window tint.')}`} className="text-white/60 underline underline-offset-4 decoration-white/20 hover:text-white transition-colors">Text us at {TEXT_DISPLAY}</a> — we usually reply in under a minute
             </div>
             <div className="text-center mt-6 text-[11px] text-white/15">
-              © {new Date().getFullYear()} Pure Vision Tints · Hockley, TX ·{' '}
+              © {new Date().getFullYear()} Pure Vision Tints · {loc.name}, TX ·{' '}
               <Link href="/terms" className="hover:text-white/40 transition-colors">Terms</Link> ·{' '}
               <Link href="/privacy-policy" className="hover:text-white/40 transition-colors">Privacy Policy</Link>
             </div>

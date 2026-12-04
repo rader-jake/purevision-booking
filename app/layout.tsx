@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { DM_Sans, DM_Serif_Display } from 'next/font/google'
 import Script from 'next/script'
 import './globals.css'
+import { HOCKLEY, HOUSTON, centralToday, locationForDate } from './locations'
 
 const META_PIXEL_ID = '3090696731262136'
 
@@ -20,6 +21,33 @@ const display = DM_Serif_Display({
 export const metadata: Metadata = {
   title: 'Pure Vision Tints — Book Your Appointment',
   description: 'Book your ceramic window tinting appointment at Pure Vision Tints in Hockley, TX. Premium HITEK Ceramic Black film, machine-cut precision, lifetime warranty.',
+}
+
+// Structured business data for search engines and AI assistants. Address follows the Hockley → Houston move.
+function businessJsonLd() {
+  const loc = locationForDate(centralToday()) ?? HOUSTON
+  const [street, city, stateZip] = loc.address.split(', ')
+  const [state, zip] = stateZip.split(' ')
+  const [open, close] = loc === HOCKLEY ? ['09:00', '17:00'] : ['10:00', '18:00']
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'AutoRepair',
+    name: 'Pure Vision Tints',
+    description:
+      'Premium ceramic window tint shop in the Houston area. Owner Jordy Chen personally installs, and the whole team has 5+ years of experience, with a lifetime warranty. HITEK Ceramic Black film, precision-edged installs, specializing in nicer cars.',
+    url: 'https://purevision-booking.vercel.app',
+    telephone: '+18325123301',
+    founder: { '@type': 'Person', name: 'Jordy Chen' },
+    address: { '@type': 'PostalAddress', streetAddress: street, addressLocality: city, addressRegion: state, postalCode: zip, addressCountry: 'US' },
+    openingHoursSpecification: [{
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+      opens: open,
+      closes: close,
+    }],
+    hasMap: loc.mapsUrl,
+    knowsAbout: ['Ceramic window tint', 'Automotive window tinting', 'Tesla window tint', 'Windshield tint'],
+  }
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -42,6 +70,7 @@ fbq('track', 'PageView');`}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img height="1" width="1" style={{ display: 'none' }} alt="" src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`} />
         </noscript>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd()) }} />
         {children}
       </body>
     </html>

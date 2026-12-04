@@ -79,7 +79,7 @@ export default function GrandOpening() {
           >
             <span className="text-accent text-sm tracking-tighter">★★★★★</span>
             <span className="text-white/15">·</span>
-            <span className="text-sm text-white/55 group-hover:text-white/80 transition-colors duration-300">125+ five-star Google reviews</span>
+            <span className="text-sm text-white/55 group-hover:text-white/80 transition-colors duration-300">130+ five-star Google reviews</span>
           </a>
         </section>
 

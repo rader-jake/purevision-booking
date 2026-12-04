@@ -68,6 +68,8 @@ interface Addon {
   duration?: string
   popular?: boolean
   amountByService?: Record<string, number>   // e.g. a cheaper windshield during the grand opening
+  group?: string              // add-ons in the same group are mutually exclusive (e.g. single vs dual sunroof)
+  vehicleSpecific?: boolean   // shown as a hint on the details step (e.g. Tesla-only options)
   // Only offered for certain vehicles (and not when the chosen special already includes it)
   when?: (ctx: { vehicle: string; serviceId: string }) => boolean
 }
@@ -100,13 +102,24 @@ interface Special {
 const ADDONS: Addon[] = [
   { id: 'windshield', name: 'Full front windshield', amount: 185, amountByService: { 'grand-opening': 150 }, duration: '45 min', desc: 'Ceramic film across the entire front windshield' },
   { id: 'visor', name: 'Visor Strip', amount: 40, desc: 'Sun strip across the top of the windshield' },
+  // Standard sunroofs, offered with every special. Teslas have their own glass-roof options below, and Tesla Tuesday already includes the roof.
   {
-    id: 'model-y-sunroof', name: 'Full Tesla Model Y sunroof', amount: 300, popular: true,
+    id: 'sunroof-single', name: 'Single sunroof', amount: 80, group: 'sunroof',
+    desc: 'Ceramic film on one sunroof panel',
+    when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && !/tesla/i.test(vehicle),
+  },
+  {
+    id: 'sunroof-dual', name: 'Dual sunroof', amount: 160, group: 'sunroof',
+    desc: 'Ceramic film on both sunroof panels',
+    when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && !/tesla/i.test(vehicle),
+  },
+  {
+    id: 'model-y-sunroof', name: 'Full Tesla Model Y sunroof', amount: 300, popular: true, vehicleSpecific: true,
     desc: 'Full glass roof — the most popular Model Y add-on',
     when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && isTesla(vehicle, /model\s*y/i),
   },
   {
-    id: 'model-3-rear', name: 'Full Model 3 rear window', amount: 150,
+    id: 'model-3-rear', name: 'Full Model 3 rear window', amount: 150, vehicleSpecific: true,
     desc: 'Covers the full rear glass on the Model 3',
     when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && isTesla(vehicle, /model\s*3/i),
   },
@@ -609,7 +622,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
     .filter(a => !a.when || a.when({ vehicle, serviceId: service }))
     .map(a => ({ ...a, price: a.amountByService?.[service] ?? a.amount }))
     .sort((a, b) => Number(!!b.popular) - Number(!!a.popular))
-  const vehicleAddons = availableAddons.filter(a => a.when)
+  const vehicleAddons = availableAddons.filter(a => a.vehicleSpecific)
   const chosenAddons = availableAddons.filter(a => addonIds.includes(a.id))
   const totalAmount = (selectedService?.amount ?? 0) + chosenAddons.reduce((sum, a) => sum + a.price, 0)
   // One readable string for the lead + calendar event, e.g. "Ceramic Special + Visor strip (total $339)"
@@ -680,13 +693,31 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
         {step !== 'done' && service !== 'grand-opening' && todayStr <= '2027-01-31' && (
           <Link
             href="/grand-opening"
-            className="group mb-8 flex items-center justify-between gap-3 rounded-2xl border border-accent/25 bg-accent/[0.06] px-4 py-3 text-left transition-all duration-300 ease-smooth hover:border-accent/50 hover:bg-accent/[0.1] animate-fade-up"
+            className="group relative mb-8 block overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/[0.14] via-accent/[0.06] to-transparent p-5 text-left shadow-glow transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-accent/60 animate-fade-up"
           >
-            <span className="min-w-0">
-              <span className="block text-[10px] font-semibold tracking-wider uppercase text-accent-light/80">We&apos;re moving from Hockley to Houston</span>
-              <span className="block text-sm text-white/70">Closer to the Inner Loop · Grand Opening Special $275 · appointments start Jan 4</span>
+            <span aria-hidden className="banner-sheen pointer-events-none absolute inset-0" />
+            <span className="relative flex items-start gap-4">
+              <span className="relative mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-lg">
+                <span aria-hidden className="absolute inset-0 rounded-full border border-accent/50 animate-ping opacity-30" style={{ animationDuration: '3s' }} />
+                📍
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-[10px] font-semibold tracking-wider uppercase text-accent-light">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                  New location · Grand Opening Jan 4
+                </span>
+                <span className="mt-1 block font-display text-xl leading-snug text-white">
+                  We&apos;re moving from Hockley, closer to the Inner Loop
+                </span>
+                <span className="mt-1 block text-sm text-white/55">
+                  Grand Opening Special: <span className="text-white/90">$275</span> all sides + rear <span className="ml-1 text-white/30 line-through">$395</span>
+                </span>
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/40 px-3.5 py-1.5 text-xs font-medium text-accent-light transition-colors duration-300 group-hover:bg-accent/15">
+                  See the Grand Opening
+                  <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+                </span>
+              </span>
             </span>
-            <span className="text-accent-light transition-transform duration-300 group-hover:translate-x-1">→</span>
           </Link>
         )}
 
@@ -885,7 +916,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
               <div className="mt-10">
             {/* Add-ons note */}
               <div className="mt-6 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] text-sm text-white/30">
-                <span className="text-white/50 font-medium">Add a windshield or visor strip</span> when you review your booking. Sunroof: single $80 · dual $160 — mention it when you arrive.
+                <span className="text-white/50 font-medium">Want a windshield, visor strip or sunroof?</span> Add them when you review your booking — and you can always add or change things at the shop.
               </div>
 
               {/* Wait/drop-off — answered up front so it isn't a reason to hesitate */}
@@ -1132,7 +1163,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                     <option value="30%">30% — Medium</option>
                     <option value="50%">50% — Light</option>
                     <option value="70%">70% — Barely Visible</option>
-                    <option value="undecided">Not sure yet</option>
+                    <option value="undecided">Not sure yet — help me choose</option>
                   </select>
                 </div>
 
@@ -1147,6 +1178,10 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                     <option value="yes">Yes — needs removal</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-accent/[0.05] border border-accent/15 text-xs leading-relaxed text-white/50">
+                <span className="text-accent-light font-medium">Your shade doesn&apos;t change your price</span> — and you&apos;re not locked in. We have shade samples at the shop to look at, and we&apos;ll help you decide. You can even choose different shades for the front and back windows.
               </div>
 
               {existingTint === 'yes' && (
@@ -1221,7 +1256,9 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                         type="button"
                         role="checkbox"
                         aria-checked={on}
-                        onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
+                        onClick={() => setAddonIds(on
+                          ? addonIds.filter(x => x !== a.id)
+                          : [...addonIds.filter(x => !a.group || ADDONS.find(o => o.id === x)?.group !== a.group), a.id])}
                         className={`flex items-center gap-3 text-left p-3.5 rounded-xl border transition-all duration-300 ease-smooth ${on ? 'border-accent/50 bg-accent/[0.08]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'}`}
                       >
                         <span className={`shrink-0 h-5 w-5 rounded-md border flex items-center justify-center text-[12px] transition-colors ${on ? 'bg-accent border-accent text-[#0a0a0a]' : 'border-white/20 text-transparent'}`}>✓</span>
@@ -1243,7 +1280,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                 <div className="mt-5 pt-5 border-t border-white/[0.06]">
                   <Receipt lines={receiptLines} total={totalAmount} deposit={DEPOSIT} owed={owedAfter} discount={discountNow} />
                 </div>
-                <div className="text-xs text-white/30 mt-4">Your appointment is a 2-hour window.</div>
+                <div className="text-xs text-white/30 mt-4">Your appointment is a 2-hour window. Nothing here locks you in — you can add or change services at the shop anytime.</div>
               </div>
 
               <div className="p-6 border-b border-white/[0.06]">
@@ -1262,7 +1299,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
                   <div><span className="text-white/30">Name:</span> <span className="text-white/80">{name}</span></div>
                   <div><span className="text-white/30">Phone:</span> <span className="text-white/80">{phone}</span></div>
                   <div><span className="text-white/30">Vehicle:</span> <span className="text-white/80">{vehicle}</span></div>
-                  <div><span className="text-white/30">Shade:</span> <span className="text-white/80">{shade}</span></div>
+                  <div><span className="text-white/30">Shade:</span> <span className="text-white/80">{shade === 'undecided' ? 'Not sure yet' : shade}</span> <span className="text-xs text-white/30">· change anytime</span></div>
                 </div>
               </div>
 

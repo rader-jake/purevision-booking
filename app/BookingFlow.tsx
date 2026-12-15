@@ -4,8 +4,9 @@ import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import WorkCarousel from './WorkCarousel'
+import ShopVideo from './ShopVideo'
 import { WORK_PHOTOS } from './workPhotos'
-import { HOCKLEY, HOUSTON, centralToday, locationForDate, slotToHHMM } from './locations'
+import { HOUSTON, centralToday, slotToHHMM } from './locations'
 
 const API = 'https://purevision-backend-production.up.railway.app'
 const PHONE_DISPLAY = '(832) 512-3301'
@@ -140,7 +141,7 @@ function getFbc(): string | undefined {
 }
 
 // `count` consecutive days starting at `startFrom` (or today, whichever is later), skipping closed
-// days (Jan 1–3 while we move). Uses UTC noon so daylight-saving changes can't shift a date.
+// days. Uses UTC noon so daylight-saving changes can't shift a date.
 function getBookableDays(startFrom: string | undefined, count: number): DateOption[] {
   const today = centralToday()
   const start = startFrom && startFrom > today ? startFrom : today
@@ -149,7 +150,6 @@ function getBookableDays(startFrom: string | undefined, count: number): DateOpti
   for (let i = 0; i < count; i++) {
     const d = new Date(Date.UTC(y, m - 1, d0 + i, 12))
     const date = d.toISOString().slice(0, 10)
-    if (!locationForDate(date)) continue
     days.push({
       date,
       dayName: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
@@ -370,8 +370,8 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
       desc: 'All side windows + rear',
       details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
       tag: 'Grand Opening · Houston',
-      dateFrom: '2027-01-04',
-      linkText: 'Booking for Jan 4 or later?',
+      dateFrom: '2027-01-01',
+      linkText: 'Booking for Jan 1 or later?',
       hidden: true,
       promoteAfter: '2026-12-31',
     },
@@ -610,11 +610,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
     (!selectedService?.dateFrom || d.date >= selectedService.dateFrom) &&
     (!selectedService?.dateUntil || d.date <= selectedService.dateUntil) &&
     (!selectedService?.daysAvailable || selectedService.daysAvailable.includes(d.dow)))
-  // Which location the customer is looking at: the one for their chosen date, else for the offer's start date, else today's
-  const loc = (selectedDate && locationForDate(selectedDate.date))
-    || (selectedService?.dateFrom && locationForDate(selectedService.dateFrom))
-    || locationForDate(todayStr)
-    || HOUSTON
+  const loc = HOUSTON
 
   const activeOffer = selectedService ?? visibleServices[0]
   // Add-ons offered for this vehicle/special (popular ones first)
@@ -704,16 +700,16 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-[10px] font-semibold tracking-wider uppercase text-accent-light">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                  New location · Grand Opening Jan 4
+                  Now open · New location
                 </span>
                 <span className="mt-1 block font-display text-xl leading-snug text-white">
-                  We&apos;re moving from Hockley, closer to the Inner Loop
+                  We&apos;ve moved! Find us closer to the Inner Loop
                 </span>
                 <span className="mt-1 block text-sm text-white/55">
-                  Grand Opening Special: <span className="text-white/90">$275</span> all sides + rear <span className="ml-1 text-white/30 line-through">$395</span>
+                  4108 Dawn Street, Houston · open daily {HOUSTON.hours}
                 </span>
                 <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/40 px-3.5 py-1.5 text-xs font-medium text-accent-light transition-colors duration-300 group-hover:bg-accent/15">
-                  See the Grand Opening
+                  See the new shop
                   <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
                 </span>
               </span>
@@ -952,6 +948,12 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
               <div className="mt-10">
                 <h3 className="text-xs font-medium text-white/40 tracking-wide uppercase mb-4 text-center">Recent work from our shop</h3>
                 <WorkCarousel photos={WORK_PHOTOS} />
+              </div>
+
+              {/* New shop */}
+              <div className="mt-12">
+                <h3 className="text-xs font-medium text-white/40 tracking-wide uppercase mb-4 text-center">Take a look inside our new shop</h3>
+                <ShopVideo caption="Our customer lounge · 4108 Dawn Street, Houston" />
               </div>
               </div>
             )}

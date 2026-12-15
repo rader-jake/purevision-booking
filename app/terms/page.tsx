@@ -30,7 +30,7 @@ export default function Terms() {
       </LegalSection>
 
       <LegalSection title="Customer support">
-        <p>Pure Vision Tints, 33619 Falcon Spring Street, Hockley, TX 77447. Call or text (832) 512-3301.</p>
+        <p>Pure Vision Tints, 4108 Dawn Street, Houston, TX 77025. Call or text (832) 512-3301.</p>
       </LegalSection>
 
       <LegalSection title="Carrier disclaimer">

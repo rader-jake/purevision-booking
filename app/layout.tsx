@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { DM_Sans, DM_Serif_Display } from 'next/font/google'
 import Script from 'next/script'
 import './globals.css'
-import { HOCKLEY, HOUSTON, centralToday, locationForDate } from './locations'
+import { HOUSTON } from './locations'
 
 const META_PIXEL_ID = '3090696731262136'
 
@@ -20,15 +20,15 @@ const display = DM_Serif_Display({
 
 export const metadata: Metadata = {
   title: 'Pure Vision Tints — Book Your Appointment',
-  description: 'Book your ceramic window tinting appointment at Pure Vision Tints in Hockley, TX. Premium HITEK Ceramic Black film, machine-cut precision, lifetime warranty.',
+  description: 'Book your ceramic window tinting appointment at Pure Vision Tints in Houston, TX. Premium HITEK Ceramic Black film, machine-cut precision, lifetime warranty.',
 }
 
-// Structured business data for search engines and AI assistants. Address follows the Hockley → Houston move.
+// Structured business data for search engines and AI assistants.
 function businessJsonLd() {
-  const loc = locationForDate(centralToday()) ?? HOUSTON
+  const loc = HOUSTON
   const [street, city, stateZip] = loc.address.split(', ')
   const [state, zip] = stateZip.split(' ')
-  const [open, close] = loc === HOCKLEY ? ['09:00', '17:00'] : ['10:00', '18:00']
+  const [open, close] = ['10:00', '18:00']
   return {
     '@context': 'https://schema.org',
     '@type': 'AutoRepair',

@@ -9,7 +9,7 @@ export default function PrivacyPolicy() {
     <LegalShell title="Privacy Policy" effective="October 26, 2026">
       <p className="mt-10 text-[15px] leading-relaxed text-white/50">
         This Privacy Policy explains how Pure Vision Tints (&ldquo;we,&rdquo; &ldquo;us&rdquo;), an automotive
-        window tinting business located at 33619 Falcon Spring Street, Hockley, TX 77447, collects, uses, and
+        window tinting business located at 4108 Dawn Street, Houston, TX 77025, collects, uses, and
         protects your information when you submit an inquiry, book an appointment, or receive text messages from us.
       </p>
 
@@ -79,7 +79,7 @@ export default function PrivacyPolicy() {
 
       <LegalSection title="Contact">
         <p>
-          Pure Vision Tints, 33619 Falcon Spring Street, Hockley, TX 77447 · (832) 512-3301
+          Pure Vision Tints, 4108 Dawn Street, Houston, TX 77025 · (832) 512-3301
           <br />
           See also our <Link href="/terms">Terms and Conditions</Link>.
         </p>

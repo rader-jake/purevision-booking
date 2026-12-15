@@ -2,13 +2,14 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import WorkCarousel from '../WorkCarousel'
+import ShopVideo from '../ShopVideo'
 import { WORK_PHOTOS } from '../workPhotos'
-import { HOCKLEY, HOUSTON } from '../locations'
+import { HOUSTON } from '../locations'
 
 export const metadata: Metadata = {
-  title: 'Grand Opening Special — Pure Vision Tints moves from Hockley to Houston',
+  title: 'Now Open in Houston — Pure Vision Tints Grand Opening Special',
   description:
-    "Pure Vision Tints is moving from Hockley to 4108 Dawn Street, Houston, TX 77025, closer to the Inner Loop. Appointments start Monday, January 4. Grand Opening Special: all side windows + rear $275, full front windshield $150.",
+    "Pure Vision Tints has moved from Hockley to 4108 Dawn Street, Houston, TX 77025, closer to the Inner Loop. Now booking appointments. Grand Opening Special: all side windows + rear $275, full front windshield $150.",
 }
 
 const BOOK_HREF = '/?offer=grand-opening'
@@ -59,15 +60,14 @@ export default function GrandOpening() {
         {/* HERO */}
         <section className="text-center animate-fade-up">
           <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-widest uppercase text-accent-light/80 border border-accent/20 bg-accent/[0.06] rounded-full px-4 py-1.5 mb-6">
-            <span>🏁</span> Hockley → Houston · Jan 4
+            <span>🏁</span> Now open · Houston
           </div>
           <h1 className="font-display text-4xl md:text-5xl lg:text-6xl tracking-tight mb-4">
-            We&apos;re Moving Closer<br className="sm:hidden" /> to the Inner Loop.<br />
+            We&apos;ve Moved Closer<br className="sm:hidden" /> to the Inner Loop.<br />
             <span className="inline-block pr-2 pb-1 bg-gradient-to-r from-white/80 via-accent-light/70 to-white/30 bg-clip-text text-transparent italic">Grand Opening Special</span>
           </h1>
           <p className="text-white/45 text-base max-w-lg mx-auto leading-relaxed">
-            Pure Vision Tints is leaving Hockley for a new shop closer to the Inner Loop of Houston. Starting{' '}
-            <span className="text-white/80">Monday, January 4</span>, you&apos;ll find us at{' '}
+            Pure Vision Tints has left Hockley for a new shop closer to the Inner Loop of Houston. We&apos;re now open at{' '}
             <span className="text-white/80">{HOUSTON.address}</span>. Book today and lock in your Grand Opening price.
           </p>
 
@@ -110,36 +110,20 @@ export default function GrandOpening() {
           <div className="mt-6 flex flex-col items-center gap-3 text-center">
             <BookButton>Book my Grand Opening appointment →</BookButton>
             <p className="text-xs text-white/30 max-w-sm">
-              A $20 deposit holds your spot and goes toward your total. Appointments start January 4 — you can book today.
+              A $20 deposit holds your spot and goes toward your total. Grand Opening pricing is for appointments January 1 and later.
             </p>
-          </div>
-        </section>
-
-        {/* TIMELINE */}
-        <section className="mt-16">
-          <h2 className="font-display text-2xl mb-5 text-center">The move, in three dates</h2>
-          <div className="flex flex-col gap-3">
-            {[
-              { when: 'Through Dec 31', what: 'Still in Hockley', detail: `${HOCKLEY.address}. Appointments continue as normal.` },
-              { when: 'Jan 1 – 3', what: 'Closed while we move', detail: 'We’re packing up and setting up the new shop.' },
-              { when: 'Mon, Jan 4', what: 'Grand Opening in Houston', detail: `${HOUSTON.address}. First appointment at 10AM.` },
-            ].map((t, i) => (
-              <div key={t.when} className="flex gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
-                <span className="font-display text-2xl text-accent-light/80 w-7 shrink-0">{i + 1}</span>
-                <div>
-                  <div className="text-[11px] font-semibold tracking-wider uppercase text-white/35">{t.when}</div>
-                  <div className="text-[15px] text-white/80">{t.what}</div>
-                  <div className="text-sm text-white/40 mt-0.5">{t.detail}</div>
-                </div>
-              </div>
-            ))}
+            <p className="text-sm text-white/45 max-w-sm">
+              Need a spot this week? Our{' '}
+              <Link href="/" className="text-accent-light underline underline-offset-4">$299 Fall Special</Link>{' '}
+              is available through December 31.
+            </p>
           </div>
         </section>
 
         {/* LOCATION + DROP-OFF */}
         <section className="mt-16 grid gap-3">
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
-            <div className="text-xs font-medium text-white/30 tracking-wide uppercase mb-3">Our new location</div>
+            <div className="text-xs font-medium text-white/30 tracking-wide uppercase mb-3">Our new shop</div>
             <div className="font-display text-2xl">4108 Dawn Street</div>
             <div className="text-white/50">Houston, TX 77025</div>
             <div className="text-sm text-accent-light/80 mt-1 mb-4">Closer to the Inner Loop of Houston</div>
@@ -181,6 +165,12 @@ export default function GrandOpening() {
           </div>
         </section>
 
+        {/* NEW SHOP */}
+        <section className="mt-16">
+          <h2 className="font-display text-2xl mb-5 text-center">Take a look inside</h2>
+          <ShopVideo caption="Our customer lounge · 4108 Dawn Street, Houston" />
+        </section>
+
         {/* WORK */}
         <section className="mt-16">
           <h2 className="text-xs font-medium text-white/40 tracking-wide uppercase mb-4 text-center">Recent work from our shop</h2>
@@ -198,12 +188,12 @@ export default function GrandOpening() {
             <Faq q="Do I need a deposit?">
               Yes — a $20 deposit holds your spot and goes toward your final price. The rest is paid after your service.
             </Faq>
-            <Faq q="Can I book now for January?">
-              Yes. Appointments at the Houston shop start Monday, January 4, and you can book today.
+            <Faq q="Can I book ahead?">
+              Yes. Pick any open day on the booking page. The Grand Opening price applies to appointments January 1 and later;
+              before that, our $299 Fall Special is available.
             </Faq>
-            <Faq q="What about the Hockley shop?">
-              We&apos;re still at {HOCKLEY.address} through December 31. Those appointments are booked on our{' '}
-              <Link href="/" className="text-accent-light underline underline-offset-4">regular booking page</Link>.
+            <Faq q="What happened to the Hockley shop?">
+              We&apos;ve fully moved to {HOUSTON.address}, closer to the Inner Loop. Same Jordy, same film, same lifetime warranty.
             </Faq>
             <Faq q="What if I just want to drop the car off?">
               That&apos;s fine at the Houston shop. We text you a gate code to let yourself in, and you enter the same code to

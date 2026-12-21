@@ -19,6 +19,9 @@ const display = DM_Serif_Display({
 })
 
 export const metadata: Metadata = {
+  // Every page's canonical URL is its own path on the main domain, so the old vercel.app address isn't indexed as a duplicate
+  metadataBase: new URL('https://www.purevisionhtx.com'),
+  alternates: { canonical: './' },
   title: 'Pure Vision Tints — Book Your Appointment',
   description: 'Book your ceramic window tinting appointment at Pure Vision Tints in Houston, TX. Premium HITEK Ceramic Black film, machine-cut precision, lifetime warranty.',
 }

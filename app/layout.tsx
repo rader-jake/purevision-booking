@@ -24,6 +24,8 @@ export const metadata: Metadata = {
   alternates: { canonical: './' },
   title: 'Pure Vision Tints — Book Your Appointment',
   description: 'Book your ceramic window tinting appointment at Pure Vision Tints in Houston, TX. Premium HITEK Ceramic Black film, machine-cut precision, lifetime warranty.',
+  // Meta Business domain verification: rendered as a static <meta> tag in <head>
+  other: { 'facebook-domain-verification': '59vqsoo380tu5vd8edq62hru9f4dd1' },
 }
 
 // Structured business data for search engines and AI assistants.

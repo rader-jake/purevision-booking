@@ -100,7 +100,7 @@ interface Special {
   unlisted?: boolean         // hidden AND no link either: only reachable by a preset page or after promoteAfter
 }
 
-// Optional extras on top of any special. They don't change the 2-hour appointment slot.
+// Optional extras on top of any special. They don't change the appointment slot.
 const ADDONS: Addon[] = [
   { id: 'windshield', name: 'Full front windshield', amount: 185, duration: '45 min', desc: 'Ceramic film across the entire front windshield' },
   { id: 'visor', name: 'Visor Strip', amount: 40, desc: 'Sun strip across the top of the windshield' },
@@ -1284,7 +1284,7 @@ export default function BookingFlow({ referral = false, preset }: { referral?: b
                 <div className="mt-5 pt-5 border-t border-white/[0.06]">
                   <Receipt lines={receiptLines} total={totalAmount} deposit={DEPOSIT} owed={owedAfter} discount={discountNow} />
                 </div>
-                <div className="text-xs text-white/30 mt-4">Your appointment is a 2-hour window. Nothing here locks you in — you can add or change services at the shop anytime.</div>
+                <div className="text-xs text-white/30 mt-4">Your appointment is about 90 minutes. Nothing here locks you in — you can add or change services at the shop anytime.</div>
               </div>
 
               <div className="p-6 border-b border-white/[0.06]">

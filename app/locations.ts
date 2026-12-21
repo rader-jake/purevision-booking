@@ -19,7 +19,7 @@ export const HOUSTON: ShopLocation = {
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=4108+Dawn+Street+Houston+TX+77025',
   hours: '10AM–6PM',
   slots: ['10AM', '12PM', '2PM', '4PM', '6PM'],
-  waitNote: "drop your car off — we'll text you a gate code to let yourself in, and you enter the same code to close the gate when you leave. Most jobs are done in 1–2 hours.",
+  waitNote: "drop your car off — we'll text you a gate code to let yourself in, and you enter the same code to close the gate when you leave. Most jobs take about 90 minutes.",
   dropoffStep: "Drop off your car — we'll text you a gate code to open the gate, and you enter the same code to close it when you leave",
 }
 

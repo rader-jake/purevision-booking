@@ -177,7 +177,7 @@ export default function GrandOpening() {
           <div className="flex flex-col gap-2.5">
             <Faq q="How long does it take?">
               The Grand Opening Special takes about 1 hr 30 min, and the full front windshield adds about 45 min. Each
-              appointment is a 2-hour window.
+              appointment is about 90 minutes.
             </Faq>
             <Faq q="Do I need a deposit?">
               Yes — a $20 deposit holds your spot and goes toward your final price. The rest is paid after your service.

@@ -97,32 +97,33 @@ interface Special {
   dateUntil?: string         // latest appointment date; the special also stops being offered after this day
   promoteAfter?: string      // a hidden special becomes a normal card after this date
   hidden?: boolean           // not shown as a card; still bookable via a link (e.g. while a single-offer ad runs)
+  unlisted?: boolean         // hidden AND no link either: only reachable by a preset page or after promoteAfter
 }
 
 // Optional extras on top of any special. They don't change the 2-hour appointment slot.
 const ADDONS: Addon[] = [
-  { id: 'windshield', name: 'Full front windshield', amount: 185, amountByService: { 'grand-opening': 150 }, duration: '45 min', desc: 'Ceramic film across the entire front windshield' },
+  { id: 'windshield', name: 'Full front windshield', amount: 185, duration: '45 min', desc: 'Ceramic film across the entire front windshield' },
   { id: 'visor', name: 'Visor Strip', amount: 40, desc: 'Sun strip across the top of the windshield' },
-  // Standard sunroofs, offered with every special. Teslas have their own glass-roof options below, and Tesla Tuesday already includes the roof.
+  // Standard sunroofs, offered with every special. Teslas have their own glass-roof options below.
   {
     id: 'sunroof-single', name: 'Single sunroof', amount: 80, group: 'sunroof',
     desc: 'Ceramic film on one sunroof panel',
-    when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && !/tesla/i.test(vehicle),
+    when: ({ vehicle, serviceId }) => !/tesla/i.test(vehicle),
   },
   {
     id: 'sunroof-dual', name: 'Dual sunroof', amount: 160, group: 'sunroof',
     desc: 'Ceramic film on both sunroof panels',
-    when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && !/tesla/i.test(vehicle),
+    when: ({ vehicle, serviceId }) => !/tesla/i.test(vehicle),
   },
   {
     id: 'model-y-sunroof', name: 'Full Tesla Model Y sunroof', amount: 300, popular: true, vehicleSpecific: true,
     desc: 'Full glass roof — the most popular Model Y add-on',
-    when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && isTesla(vehicle, /model\s*y/i),
+    when: ({ vehicle, serviceId }) => isTesla(vehicle, /model\s*y/i),
   },
   {
     id: 'model-3-rear', name: 'Full Model 3 rear window', amount: 150, vehicleSpecific: true,
     desc: 'Covers the full rear glass on the Model 3',
-    when: ({ vehicle, serviceId }) => serviceId !== 'tesla-tuesday' && isTesla(vehicle, /model\s*3/i),
+    when: ({ vehicle, serviceId }) => isTesla(vehicle, /model\s*3/i),
   },
 ]
 
@@ -253,7 +254,8 @@ function ReferralBanner({ status, discount, input, onInput, onApply }: {
 // ─── MAIN PAGE ────────────────────────────────────────────────────────────────
 // `referral` is only ever true on /referral-booking. Without it, none of the referral code below
 // runs and the page behaves exactly as it always has.
-export default function BookingFlow({ referral = false }: { referral?: boolean }) {
+// `preset="tesla"` is the /tesla ad landing page: Tesla is already chosen (visitors pick their model) and the Tesla special is applied.
+export default function BookingFlow({ referral = false, preset }: { referral?: boolean; preset?: 'tesla' }) {
   const [step, setStep] = useState<Step>('vehicle')
   const [refCode, setRefCode] = useState('')
   const [refSource, setRefSource] = useState<'link' | 'code'>('link')
@@ -261,14 +263,14 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
   const [refDiscount, setRefDiscount] = useState(0)
   const [refInput, setRefInput] = useState('')
   const [refApplied, setRefApplied] = useState<boolean | null>(null) // the server's final answer, after booking
-  const [service, setService] = useState('')
+  const [service, setService] = useState(preset === 'tesla' ? 'tesla-special' : '')
   const [selectedDate, setSelectedDate] = useState<DateOption | null>(null)
   const timesRef = useRef<HTMLDivElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
   const leadTracked = useRef(false)
 
-  // Ads can link straight to an offer, e.g. /?offer=grand-opening
+  // Ads can link straight to an offer by id, e.g. /?offer=front-windows
   useEffect(() => {
     const offer = new URLSearchParams(window.location.search).get('offer')
     if (offer && services.some(s => s.id === offer)) setService(offer)
@@ -282,7 +284,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
   const [vehicle, setVehicle] = useState('')
   const [addonIds, setAddonIds] = useState<string[]>([])
   const [smsConsent, setSmsConsent] = useState(false)
-  const [vBrand, setVBrand] = useState<Brand | null>(null)
+  const [vBrand, setVBrand] = useState<Brand | null>(preset === 'tesla' ? BRANDS.find(b => b.id === 'tesla') ?? null : null)
   const [vModel, setVModel] = useState('')
   const [pickedBubble, setPickedBubble] = useState('')
   const [showMoreBrands, setShowMoreBrands] = useState(false)
@@ -350,30 +352,42 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
   const services: Special[] = [
     {
       id: 'ceramic',
-      name: 'Ceramic Special',
+      name: 'Grand Opening Special',
       price: '$299',
       amount: 299,
-      original: '$600',
-      duration: '1 hr 30 min',
-      desc: 'All side windows + rear',
-      details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
-      tag: 'Fall Special',
-      dateUntil: '2026-12-31',
-    },
-    {
-      id: 'grand-opening',
-      name: 'Grand Opening Special',
-      price: '$275',
-      amount: 275,
       original: '$395',
       duration: '1 hr 30 min',
       desc: 'All side windows + rear',
       details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
       tag: 'Grand Opening · Houston',
-      dateFrom: '2027-01-01',
-      linkText: 'Booking for Jan 1 or later?',
+      dateUntil: '2027-01-31',
+    },
+    {
+      // Takes over automatically once the Grand Opening Special ends
+      id: 'ceramic-regular',
+      name: 'Ceramic Tint',
+      price: '$395',
+      amount: 395,
+      duration: '1 hr 30 min',
+      desc: 'All side windows + rear',
+      details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
       hidden: true,
-      promoteAfter: '2026-12-31',
+      unlisted: true,
+      promoteAfter: '2027-01-31',
+    },
+    {
+      // The /tesla ad landing page preselects this; it isn't shown on the main booking page
+      id: 'tesla-special',
+      name: 'Tesla Ceramic Special',
+      price: '$299',
+      amount: 299,
+      original: '$395',
+      duration: '1 hr 30 min',
+      desc: 'All side windows + rear · flat price, out the door',
+      details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
+      tag: 'Tesla Special',
+      hidden: true,
+      unlisted: true,
     },
     {
       id: 'front-windows',
@@ -385,20 +399,6 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
       desc: 'Both front side windows (driver + passenger)',
       details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
       linkText: 'Only need the front windows?',
-      hidden: true,
-    },
-    {
-      id: 'tesla-tuesday',
-      name: 'Tesla Tuesday',
-      price: '$600',
-      amount: 600,
-      original: '$749',
-      linkText: 'Driving a Tesla?',
-      desc: 'All side windows + full rear + full panoramic roof (windshield not included)',
-      details: 'HITEK Ceramic Black · Blocks 78% IR heat & 99% UV · Lifetime warranty',
-      tag: 'Tuesdays Only',
-      daysAvailable: [2],
-      availabilityNote: 'Tuesdays only',
       hidden: true,
     },
   ]
@@ -605,7 +605,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
   const liveServices = services.filter(s => !s.dateUntil || todayStr <= s.dateUntil)
   const isPromoted = (s: Special) => !!s.promoteAfter && todayStr > s.promoteAfter
   const visibleServices = liveServices.filter(s => !s.hidden || isPromoted(s))
-  const hiddenServices = liveServices.filter(s => s.hidden && !isPromoted(s))
+  const hiddenServices = liveServices.filter(s => s.hidden && !s.unlisted && !isPromoted(s))
   const availableDates = getBookableDays(selectedService?.dateFrom, 14).filter(d =>
     (!selectedService?.dateFrom || d.date >= selectedService.dateFrom) &&
     (!selectedService?.dateUntil || d.date <= selectedService.dateUntil) &&
@@ -686,7 +686,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
 
       <div className="max-w-2xl mx-auto px-5 pt-28 pb-20 relative z-10">
 
-        {step !== 'done' && service !== 'grand-opening' && todayStr <= '2027-01-31' && (
+        {step !== 'done' && !preset && todayStr <= '2027-01-31' && (
           <Link
             href="/grand-opening"
             className="group relative mb-8 block overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/[0.14] via-accent/[0.06] to-transparent p-5 text-left shadow-glow transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-accent/60 animate-fade-up"
@@ -720,14 +720,16 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
         {/* ─── HERO ───────────────────────────────────────────── */}
         <div className="text-center mb-12 animate-fade-up">
           <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-widest uppercase text-accent-light/80 border border-accent/20 bg-accent/[0.06] rounded-full px-4 py-1.5 mb-6">
-            <span>🏁</span> {loc.name}, TX · Est. 2020
+            <span>🏁</span> {preset === 'tesla' ? `Tesla Owners · ${loc.name}, TX` : `${loc.name}, TX · Est. 2020`}
           </div>
           <h1 className="font-display text-4xl md:text-5xl lg:text-6xl tracking-tight mb-4">
-            Book Your<br />
-            <span className="bg-gradient-to-r from-white/70 via-white/40 to-white/20 bg-clip-text text-transparent italic">Tint Appointment</span>
+            {preset === 'tesla' ? <>Tesla Ceramic<br /></> : <>Book Your<br /></>}
+            <span className="inline-block pr-2 pb-1 bg-gradient-to-r from-white/70 via-white/40 to-white/20 bg-clip-text text-transparent italic">{preset === 'tesla' ? 'Tint Special' : 'Tint Appointment'}</span>
           </h1>
           <p className="text-white/40 text-base max-w-md mx-auto leading-relaxed">
-            Premium window tinting by Jordy Chen. Machine-cut precision, HITEK ceramic film, lifetime warranty. Pick your time — done in 60 seconds.
+            {preset === 'tesla'
+              ? 'All side windows + rear for a flat $299, out the door. HITEK ceramic film installed by Jordy Chen with a lifetime warranty. Pick your Tesla to get started.'
+              : 'Premium window tinting by Jordy Chen. Machine-cut precision, HITEK ceramic film, lifetime warranty. Pick your time — done in 60 seconds.'}
           </p>
 
           <a
@@ -798,7 +800,7 @@ export default function BookingFlow({ referral = false }: { referral?: boolean }
               </div>
             )}
 
-            {vStage !== 'brand' && (
+            {vStage !== 'brand' && !(preset === 'tesla' && vStage === 'model') && (
               <button
                 onClick={() => { if (vStage === 'model') resetVehicle(); else { setVModel(''); setOtherMode(''); setOtherText('') } }}
                 className="text-sm text-white/30 hover:text-white/60 transition mb-5 flex items-center gap-2"

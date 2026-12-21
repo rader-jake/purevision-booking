@@ -35,7 +35,7 @@ function businessJsonLd() {
     name: 'Pure Vision Tints',
     description:
       'Premium ceramic window tint shop in the Houston area. Owner Jordy Chen personally installs, and the whole team has 5+ years of experience, with a lifetime warranty. HITEK Ceramic Black film, precision-edged installs, specializing in nicer cars.',
-    url: 'https://purevision-booking.vercel.app',
+    url: 'https://www.purevisionhtx.com',
     telephone: '+18325123301',
     founder: { '@type': 'Person', name: 'Jordy Chen' },
     address: { '@type': 'PostalAddress', streetAddress: street, addressLocality: city, addressRegion: state, postalCode: zip, addressCountry: 'US' },

@@ -9,10 +9,10 @@ import { HOUSTON } from '../locations'
 export const metadata: Metadata = {
   title: 'Now Open in Houston — Pure Vision Tints Grand Opening Special',
   description:
-    "Pure Vision Tints has moved from Hockley to 4108 Dawn Street, Houston, TX 77025, closer to the Inner Loop. Now booking appointments. Grand Opening Special: all side windows + rear $275, full front windshield $150.",
+    "Pure Vision Tints has moved from Hockley to 4108 Dawn Street, Houston, TX 77025, closer to the Inner Loop. Now booking appointments. Grand Opening Special: all side windows + rear for $299 (regularly $395).",
 }
 
-const BOOK_HREF = '/?offer=grand-opening'
+const BOOK_HREF = '/'
 const GOOGLE_REVIEWS_URL =
   'https://www.google.com/maps/place/PureVision+Tint/@30.0112867,-95.8206073,17z/data=!3m1!4b1!4m6!3m5!1s0x8640bf5c19b5ade3:0xe489391c99bff018!8m2!3d30.0112867!4d-95.8206073!16s%2Fg%2F11x2x2lqzf'
 
@@ -89,7 +89,7 @@ export default function GrandOpening() {
             <div className="relative rounded-2xl border border-accent/30 bg-accent/[0.06] p-6 shadow-glow">
               <span className="absolute top-4 right-4 text-[10px] font-semibold tracking-wide uppercase px-3 py-1 rounded-full bg-accent/15 text-accent-light">Grand Opening</span>
               <div className="flex items-baseline gap-3 mb-2">
-                <span className="font-display text-5xl tracking-tight">$275</span>
+                <span className="font-display text-5xl tracking-tight">$299</span>
                 <span className="text-sm line-through text-white/30">$395</span>
               </div>
               <div className="text-base font-medium mb-1">All side windows + rear</div>
@@ -98,8 +98,7 @@ export default function GrandOpening() {
             </div>
             <div className="rounded-2xl border border-white/[0.1] bg-white/[0.03] p-6">
               <div className="flex items-baseline gap-3 mb-2">
-                <span className="font-display text-5xl tracking-tight">$150</span>
-                <span className="text-sm line-through text-white/30">$185</span>
+                <span className="font-display text-5xl tracking-tight">$185</span>
               </div>
               <div className="text-base font-medium mb-1">Full front windshield</div>
               <div className="text-sm text-white/40">Add it to your appointment when you book</div>
@@ -110,12 +109,7 @@ export default function GrandOpening() {
           <div className="mt-6 flex flex-col items-center gap-3 text-center">
             <BookButton>Book my Grand Opening appointment →</BookButton>
             <p className="text-xs text-white/30 max-w-sm">
-              A $20 deposit holds your spot and goes toward your total. Grand Opening pricing is for appointments January 1 and later.
-            </p>
-            <p className="text-sm text-white/45 max-w-sm">
-              Need a spot this week? Our{' '}
-              <Link href="/" className="text-accent-light underline underline-offset-4">$299 Fall Special</Link>{' '}
-              is available through December 31.
+              A $20 deposit holds your spot and goes toward your total. Grand Opening pricing is for appointments through January 31.
             </p>
           </div>
         </section>
@@ -189,8 +183,7 @@ export default function GrandOpening() {
               Yes — a $20 deposit holds your spot and goes toward your final price. The rest is paid after your service.
             </Faq>
             <Faq q="Can I book ahead?">
-              Yes. Pick any open day on the booking page. The Grand Opening price applies to appointments January 1 and later;
-              before that, our $299 Fall Special is available.
+              Yes. Pick any open day on the booking page. The Grand Opening price of $299 applies to appointments through January 31.
             </Faq>
             <Faq q="What happened to the Hockley shop?">
               We&apos;ve fully moved to {HOUSTON.address}, closer to the Inner Loop. Same Jordy, same film, same lifetime warranty.
@@ -205,7 +198,7 @@ export default function GrandOpening() {
         {/* CLOSING CTA */}
         <section className="mt-16 text-center">
           <h2 className="font-display text-3xl mb-3">Be one of our first customers at the new shop.</h2>
-          <p className="text-sm text-white/40 mb-6">Grand Opening pricing: $275 all sides + rear · $150 full front windshield</p>
+          <p className="text-sm text-white/40 mb-6">Grand Opening pricing: $299 all sides + rear (regularly $395)</p>
           <BookButton>Book now →</BookButton>
         </section>
 
